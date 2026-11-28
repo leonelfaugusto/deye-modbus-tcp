@@ -64,9 +64,7 @@ class DeyeModbusNumber(CoordinatorEntity[DeyeModbusCoordinator], NumberEntity):
         self._attr_mode = NumberMode.BOX
         self._attr_icon = reg.icon
         self._attr_entity_category = EntityCategory.CONFIG
-        self._attr_device_class = (
-            _NUMBER_DEVICE_CLASS_MAP.get(reg.device_class) if reg.device_class else None
-        )
+        self._attr_device_class = _NUMBER_DEVICE_CLASS_MAP.get(reg.device_class) if reg.device_class else None
         self._attr_device_info = coordinator.get_device_info(entry.entry_id, reg.advanced)
 
     @property

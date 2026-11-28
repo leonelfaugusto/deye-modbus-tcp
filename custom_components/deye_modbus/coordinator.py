@@ -106,21 +106,15 @@ class DeyeModbusCoordinator(DataUpdateCoordinator):
             try:
                 connected = await client.connect()
                 if not connected:
-                    raise HomeAssistantError(
-                        f"Could not connect to inverter at {self._host}:{self._port}"
-                    )
+                    raise HomeAssistantError(f"Could not connect to inverter at {self._host}:{self._port}")
                 result = await client.write_registers(address, [value])
                 if result.isError():
-                    raise HomeAssistantError(
-                        f"Failed to write register {address} (value={value}): {result}"
-                    )
+                    raise HomeAssistantError(f"Failed to write register {address} (value={value}): {result}")
                 await asyncio.sleep(_BLOCK_DELAY)
             except HomeAssistantError:
                 raise
             except ModbusException as err:
-                raise HomeAssistantError(
-                    f"Modbus error writing register {address}: {err}"
-                ) from err
+                raise HomeAssistantError(f"Modbus error writing register {address}: {err}") from err
             finally:
                 client.close()
 
@@ -133,9 +127,7 @@ class DeyeModbusCoordinator(DataUpdateCoordinator):
             try:
                 connected = await client.connect()
                 if not connected:
-                    raise HomeAssistantError(
-                        f"Could not connect to inverter at {self._host}:{self._port}"
-                    )
+                    raise HomeAssistantError(f"Could not connect to inverter at {self._host}:{self._port}")
                 read_res = await client.read_holding_registers(address, count=1)
                 if read_res.isError():
                     raise HomeAssistantError(
@@ -154,9 +146,7 @@ class DeyeModbusCoordinator(DataUpdateCoordinator):
             except HomeAssistantError:
                 raise
             except ModbusException as err:
-                raise HomeAssistantError(
-                    f"Modbus error updating bit on register {address}: {err}"
-                ) from err
+                raise HomeAssistantError(f"Modbus error updating bit on register {address}: {err}") from err
             finally:
                 client.close()
 
