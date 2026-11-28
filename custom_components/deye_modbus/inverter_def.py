@@ -49,6 +49,7 @@ class NumberRegisterDef(NamedTuple):
     step: float
     device_class: str | None
     icon: str
+    advanced: bool = False
 
 
 class SwitchRegisterDef(NamedTuple):
@@ -60,6 +61,7 @@ class SwitchRegisterDef(NamedTuple):
     on_value: int = 1
     off_value: int = 0
     bit_mask: int | None = None
+    advanced: bool = False
 
 
 class SelectRegisterDef(NamedTuple):
@@ -69,6 +71,7 @@ class SelectRegisterDef(NamedTuple):
     address: int
     options: dict[int, str]  # raw integer -> Home Assistant option label
     icon: str
+    advanced: bool = False
 
 
 class TimeRegisterDef(NamedTuple):
@@ -77,6 +80,7 @@ class TimeRegisterDef(NamedTuple):
     name: str
     address: int
     icon: str
+    advanced: bool = False
 
 
 @dataclass

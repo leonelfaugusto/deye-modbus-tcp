@@ -7,16 +7,19 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ModbusException
 
 from .const import (
+    CONF_ADVANCED,
     CONF_HOST,
     CONF_INVERTER,
     CONF_PORT,
     CONF_SCAN_INTERVAL,
     CONF_SLAVE,
+    DEFAULT_ADVANCED,
     DEFAULT_INVERTER,
     DOMAIN,
 )
@@ -38,6 +41,7 @@ class DeyeModbusCoordinator(DataUpdateCoordinator):
         self._port: int = opts[CONF_PORT]
         self._slave: int = opts[CONF_SLAVE]
         self._inverter: InverterDef = INVERTERS[opts.get(CONF_INVERTER, DEFAULT_INVERTER)]
+        self._advanced: bool = bool(opts.get(CONF_ADVANCED, DEFAULT_ADVANCED))
         self._lock = asyncio.Lock()
 
         super().__init__(
@@ -54,6 +58,29 @@ class DeyeModbusCoordinator(DataUpdateCoordinator):
     @property
     def host(self) -> str:
         return self._host
+
+    @property
+    def advanced_enabled(self) -> bool:
+        return self._advanced
+
+    def get_device_info(self, entry_id: str, advanced: bool = False) -> DeviceInfo:
+        inv = self._inverter
+        if advanced:
+            return DeviceInfo(
+                identifiers={(DOMAIN, f"{entry_id}_advanced")},
+                name=f"{inv.manufacturer} Inverter (Advanced)",
+                manufacturer=inv.manufacturer,
+                model=inv.model,
+                via_device=(DOMAIN, entry_id),
+                configuration_url=f"http://{self._host}",
+            )
+        return DeviceInfo(
+            identifiers={(DOMAIN, entry_id)},
+            name=f"{inv.manufacturer} Inverter",
+            manufacturer=inv.manufacturer,
+            model=inv.model,
+            configuration_url=f"http://{self._host}",
+        )
 
     async def _async_update_data(self) -> dict:
         # Fresh TCP connection every poll cycle — avoids accumulated state in

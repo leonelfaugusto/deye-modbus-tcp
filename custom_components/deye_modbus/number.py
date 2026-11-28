@@ -3,7 +3,8 @@ from __future__ import annotations
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo, EntityCategory
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -28,8 +29,19 @@ async def async_setup_entry(
     inv = coordinator.inverter
     if not inv.number_registers:
         return
+
+    if not coordinator.advanced_enabled:
+        ent_reg = er.async_get(hass)
+        for reg in inv.number_registers:
+            if reg.advanced:
+                uid = f"{entry.entry_id}_number_{reg.name.lower().replace(' ', '_')}"
+                if entity_id := ent_reg.async_get_entity_id("number", DOMAIN, uid):
+                    ent_reg.async_remove(entity_id)
+
     async_add_entities(
-        DeyeModbusNumber(coordinator, entry, reg) for reg in inv.number_registers
+        DeyeModbusNumber(coordinator, entry, reg)
+        for reg in inv.number_registers
+        if not reg.advanced or coordinator.advanced_enabled
     )
 
 
@@ -41,7 +53,6 @@ class DeyeModbusNumber(CoordinatorEntity[DeyeModbusCoordinator], NumberEntity):
         reg: NumberRegisterDef,
     ) -> None:
         super().__init__(coordinator)
-        inv = coordinator.inverter
 
         self._reg = reg
         self._attr_name = f"Deye {reg.name}"
@@ -56,13 +67,7 @@ class DeyeModbusNumber(CoordinatorEntity[DeyeModbusCoordinator], NumberEntity):
         self._attr_device_class = (
             _NUMBER_DEVICE_CLASS_MAP.get(reg.device_class) if reg.device_class else None
         )
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=f"{inv.manufacturer} Inverter",
-            manufacturer=inv.manufacturer,
-            model=inv.model,
-            configuration_url=f"http://{coordinator.host}",
-        )
+        self._attr_device_info = coordinator.get_device_info(entry.entry_id, reg.advanced)
 
     @property
     def native_value(self):
