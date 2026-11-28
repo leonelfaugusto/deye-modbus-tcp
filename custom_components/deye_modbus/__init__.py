@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 from .const import DOMAIN
 from .coordinator import DeyeModbusCoordinator
 
-PLATFORMS = ["sensor", "number", "switch", "select"]
+PLATFORMS = ["sensor", "number", "switch", "select", "time"]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

@@ -7,6 +7,7 @@ from ..inverter_def import (
     RegisterDef,
     SelectRegisterDef,
     SwitchRegisterDef,
+    TimeRegisterDef,
 )
 
 INVERTER = InverterDef(
@@ -105,11 +106,18 @@ INVERTER = InverterDef(
         ),
     ],
     number_registers=[
+        NumberRegisterDef("Battery Equalization Voltage", 201, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-charging-100"),
+        NumberRegisterDef("Battery Absorption Voltage", 202, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-charging-90"),
+        NumberRegisterDef("Battery Float Voltage", 203, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-charging-80"),
+        NumberRegisterDef("Battery Empty Voltage", 205, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-outline"),
         NumberRegisterDef("Max Charge Current", 210, "A", 1, "uint16", 0, 135, 1, "current", "mdi:battery-plus"),
         NumberRegisterDef("Max Discharge Current", 211, "A", 1, "uint16", 0, 135, 1, "current", "mdi:battery-minus"),
         NumberRegisterDef("Battery Shutdown SOC", 217, "%", 1, "uint16", 5, 50, 1, "battery", "mdi:battery-off"),
         NumberRegisterDef("Battery Restart SOC", 218, "%", 1, "uint16", 10, 80, 1, "battery", "mdi:battery-sync"),
         NumberRegisterDef("Battery Low SOC", 219, "%", 1, "uint16", 5, 50, 1, "battery", "mdi:battery-alert"),
+        NumberRegisterDef("Battery Shutdown Voltage", 220, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-off-outline"),
+        NumberRegisterDef("Battery Restart Voltage", 221, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-sync"),
+        NumberRegisterDef("Battery Low Voltage", 222, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-alert-variant-outline"),
         NumberRegisterDef("Grid Charge Current", 230, "A", 1, "uint16", 0, 135, 1, "current", "mdi:transmission-tower-import"),
         NumberRegisterDef("Max Sell Power", 247, "W", 1, "uint16", 0, 6600, 50, "power", "mdi:transmission-tower-export"),
         NumberRegisterDef("TOU Program 1 Power", 256, "W", 1, "uint16", 0, 6000, 50, "power", "mdi:flash"),
@@ -118,6 +126,12 @@ INVERTER = InverterDef(
         NumberRegisterDef("TOU Program 4 Power", 259, "W", 1, "uint16", 0, 6000, 50, "power", "mdi:flash"),
         NumberRegisterDef("TOU Program 5 Power", 260, "W", 1, "uint16", 0, 6000, 50, "power", "mdi:flash"),
         NumberRegisterDef("TOU Program 6 Power", 261, "W", 1, "uint16", 0, 6000, 50, "power", "mdi:flash"),
+        NumberRegisterDef("TOU Program 1 Target Voltage", 262, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-charging"),
+        NumberRegisterDef("TOU Program 2 Target Voltage", 263, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-charging"),
+        NumberRegisterDef("TOU Program 3 Target Voltage", 264, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-charging"),
+        NumberRegisterDef("TOU Program 4 Target Voltage", 265, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-charging"),
+        NumberRegisterDef("TOU Program 5 Target Voltage", 266, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-charging"),
+        NumberRegisterDef("TOU Program 6 Target Voltage", 267, "V", 0.01, "uint16", 38.0, 63.0, 0.01, "voltage", "mdi:battery-charging"),
         NumberRegisterDef("TOU Program 1 Target SOC", 268, "%", 1, "uint16", 10, 100, 1, "battery", "mdi:battery-charging-high"),
         NumberRegisterDef("TOU Program 2 Target SOC", 269, "%", 1, "uint16", 10, 100, 1, "battery", "mdi:battery-charging-high"),
         NumberRegisterDef("TOU Program 3 Target SOC", 270, "%", 1, "uint16", 10, 100, 1, "battery", "mdi:battery-charging-high"),
@@ -150,6 +164,14 @@ INVERTER = InverterDef(
             "mdi:cog",
         ),
     ],
+    time_registers=[
+        TimeRegisterDef("TOU Program 1 Start Time", 250, "mdi:clock-start"),
+        TimeRegisterDef("TOU Program 2 Start Time", 251, "mdi:clock-start"),
+        TimeRegisterDef("TOU Program 3 Start Time", 252, "mdi:clock-start"),
+        TimeRegisterDef("TOU Program 4 Start Time", 253, "mdi:clock-start"),
+        TimeRegisterDef("TOU Program 5 Start Time", 254, "mdi:clock-start"),
+        TimeRegisterDef("TOU Program 6 Start Time", 255, "mdi:clock-start"),
+    ],
     # Блоки читання для діапазону 0-299
     read_blocks=[
         (70, 2),  # Заряд та Розряд АКБ за сьогодні (70, 71)
@@ -164,11 +186,14 @@ INVERTER = InverterDef(
         (183, 2),
         (186, 2),
         (190, 2),
+        (201, 5),  # Battery Equalization / Absorption / Float / Empty Voltage (201-205)
         (210, 2),  # Max Charge / Discharge Current (210, 211)
-        (217, 3),  # Battery Shutdown / Restart / Low SOC (217-219)
+        (217, 6),  # Battery Shutdown / Restart / Low SOC (217-219) та Voltage (220-222)
         (230, 3),  # Grid Charge Current (230) та Grid Charge (232)
         (243, 6),  # Energy Pattern, Work Mode, Solar Sell, Max Sell Power, TOU (243-248)
+        (250, 6),  # TOU Program 1-6 Start Time (250-255)
         (256, 6),  # TOU Program 1-6 Power (256-261)
+        (262, 6),  # TOU Program 1-6 Target Voltage (262-267)
         (268, 12),  # TOU Program 1-6 Target SOC та Grid Charge (268-279)
     ],
 )

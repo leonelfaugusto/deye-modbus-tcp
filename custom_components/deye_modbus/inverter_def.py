@@ -71,6 +71,14 @@ class SelectRegisterDef(NamedTuple):
     icon: str
 
 
+class TimeRegisterDef(NamedTuple):
+    """Definition of a writable HHMM-encoded time Modbus holding register."""
+
+    name: str
+    address: int
+    icon: str
+
+
 @dataclass
 class InverterDef:
     """Complete definition of an inverter model.
@@ -92,6 +100,7 @@ class InverterDef:
     number_registers: list[NumberRegisterDef] = field(default_factory=list)
     switch_registers: list[SwitchRegisterDef] = field(default_factory=list)
     select_registers: list[SelectRegisterDef] = field(default_factory=list)
+    time_registers: list[TimeRegisterDef] = field(default_factory=list)
 
     # populated by __post_init__
     addr_map: dict[int, tuple[int, int]] = field(init=False, default_factory=dict)
@@ -103,6 +112,7 @@ class InverterDef:
                 *self.number_registers,
                 *self.switch_registers,
                 *self.select_registers,
+                *self.time_registers,
             ]
             self.read_blocks = _auto_blocks(all_regs)
         self.addr_map = {

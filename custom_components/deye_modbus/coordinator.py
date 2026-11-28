@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import timedelta
+from datetime import time, timedelta
 import logging
 
 from homeassistant.config_entries import ConfigEntry
@@ -220,5 +220,22 @@ class DeyeModbusCoordinator(DataUpdateCoordinator):
                 continue
             raw = result.registers[offset]
             data[sel_reg.name] = sel_reg.options.get(raw)
+
+        for time_reg in inv.time_registers:
+            block_info = inv.addr_map.get(time_reg.address)
+            if block_info is None:
+                data[time_reg.name] = None
+                continue
+            block_idx, offset = block_info
+            result = block_results[block_idx]
+            if result is None:
+                data[time_reg.name] = None
+                continue
+            raw = result.registers[offset]
+            hour, minute = divmod(raw, 100)
+            if 0 <= hour <= 23 and 0 <= minute <= 59:
+                data[time_reg.name] = time(hour, minute)
+            else:
+                data[time_reg.name] = None
 
         return data
