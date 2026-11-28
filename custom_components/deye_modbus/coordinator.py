@@ -6,6 +6,7 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ModbusException
@@ -37,6 +38,7 @@ class DeyeModbusCoordinator(DataUpdateCoordinator):
         self._port: int = opts[CONF_PORT]
         self._slave: int = opts[CONF_SLAVE]
         self._inverter: InverterDef = INVERTERS[opts.get(CONF_INVERTER, DEFAULT_INVERTER)]
+        self._lock = asyncio.Lock()
 
         super().__init__(
             hass,
@@ -56,18 +58,82 @@ class DeyeModbusCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self) -> dict:
         # Fresh TCP connection every poll cycle — avoids accumulated state in
         # the Waveshare bridge and transaction-ID conflicts between cycles.
-        client = AsyncModbusTcpClient(self._host, port=self._port)
-        try:
-            connected = await client.connect()
-            if not connected:
-                raise UpdateFailed("Could not connect to inverter")
-            return await self._read_all_blocks(client)
-        except UpdateFailed:
-            raise
-        except Exception as err:
-            raise UpdateFailed(f"Unexpected error: {err}") from err
-        finally:
-            client.close()
+        async with self._lock:
+            client = AsyncModbusTcpClient(self._host, port=self._port)
+            try:
+                connected = await client.connect()
+                if not connected:
+                    raise UpdateFailed("Could not connect to inverter")
+                return await self._read_all_blocks(client)
+            except UpdateFailed:
+                raise
+            except Exception as err:
+                raise UpdateFailed(f"Unexpected error: {err}") from err
+            finally:
+                client.close()
+
+    async def async_write_register(self, address: int, value: int) -> None:
+        """Write a single holding register using Modbus function 0x10."""
+        async with self._lock:
+            client = AsyncModbusTcpClient(self._host, port=self._port)
+            try:
+                connected = await client.connect()
+                if not connected:
+                    raise HomeAssistantError(
+                        f"Could not connect to inverter at {self._host}:{self._port}"
+                    )
+                result = await client.write_registers(address, [value])
+                if result.isError():
+                    raise HomeAssistantError(
+                        f"Failed to write register {address} (value={value}): {result}"
+                    )
+                await asyncio.sleep(_BLOCK_DELAY)
+            except HomeAssistantError:
+                raise
+            except ModbusException as err:
+                raise HomeAssistantError(
+                    f"Modbus error writing register {address}: {err}"
+                ) from err
+            finally:
+                client.close()
+
+        await self.async_request_refresh()
+
+    async def async_write_bit(self, address: int, bit_mask: int, enabled: bool) -> None:
+        """Read-modify-write a bitmask holding register using Modbus function 0x10."""
+        async with self._lock:
+            client = AsyncModbusTcpClient(self._host, port=self._port)
+            try:
+                connected = await client.connect()
+                if not connected:
+                    raise HomeAssistantError(
+                        f"Could not connect to inverter at {self._host}:{self._port}"
+                    )
+                read_res = await client.read_holding_registers(address, count=1)
+                if read_res.isError():
+                    raise HomeAssistantError(
+                        f"Failed to read register {address} before bit update: {read_res}"
+                    )
+                current = read_res.registers[0]
+                new_value = (current | bit_mask) if enabled else (current & ~bit_mask)
+                await asyncio.sleep(_BLOCK_DELAY)
+
+                write_res = await client.write_registers(address, [new_value])
+                if write_res.isError():
+                    raise HomeAssistantError(
+                        f"Failed to write register {address} (value={new_value}): {write_res}"
+                    )
+                await asyncio.sleep(_BLOCK_DELAY)
+            except HomeAssistantError:
+                raise
+            except ModbusException as err:
+                raise HomeAssistantError(
+                    f"Modbus error updating bit on register {address}: {err}"
+                ) from err
+            finally:
+                client.close()
+
+        await self.async_request_refresh()
 
     async def _read_all_blocks(self, client: AsyncModbusTcpClient) -> dict:
         inv = self._inverter
@@ -109,5 +175,50 @@ class DeyeModbusCoordinator(DataUpdateCoordinator):
         for computed in inv.computed_registers:
             values = [data[src] for src in computed.sources if data.get(src) is not None]
             data[computed.name] = round(sum(values), 3) if values else None
+
+        # Writable control registers
+        for num_reg in inv.number_registers:
+            block_info = inv.addr_map.get(num_reg.address)
+            if block_info is None:
+                data[num_reg.name] = None
+                continue
+            block_idx, offset = block_info
+            result = block_results[block_idx]
+            if result is None:
+                data[num_reg.name] = None
+                continue
+            raw = result.registers[offset]
+            if num_reg.dtype == "int16" and raw > 32767:
+                raw -= 65536
+            data[num_reg.name] = round(raw * num_reg.scale, 3)
+
+        for sw_reg in inv.switch_registers:
+            block_info = inv.addr_map.get(sw_reg.address)
+            if block_info is None:
+                data[sw_reg.name] = None
+                continue
+            block_idx, offset = block_info
+            result = block_results[block_idx]
+            if result is None:
+                data[sw_reg.name] = None
+                continue
+            raw = result.registers[offset]
+            if sw_reg.bit_mask is not None:
+                data[sw_reg.name] = bool(raw & sw_reg.bit_mask)
+            else:
+                data[sw_reg.name] = raw == sw_reg.on_value
+
+        for sel_reg in inv.select_registers:
+            block_info = inv.addr_map.get(sel_reg.address)
+            if block_info is None:
+                data[sel_reg.name] = None
+                continue
+            block_idx, offset = block_info
+            result = block_results[block_idx]
+            if result is None:
+                data[sel_reg.name] = None
+                continue
+            raw = result.registers[offset]
+            data[sel_reg.name] = sel_reg.options.get(raw)
 
         return data

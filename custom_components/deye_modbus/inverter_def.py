@@ -36,6 +36,41 @@ class ComputedRegisterDef(NamedTuple):
     sources: list[str]  # names of RegisterDef entries to sum
 
 
+class NumberRegisterDef(NamedTuple):
+    """Definition of a writable numeric Modbus holding register."""
+
+    name: str
+    address: int
+    unit: str
+    scale: float
+    dtype: str  # "uint16" or "int16"
+    min_value: float
+    max_value: float
+    step: float
+    device_class: str | None
+    icon: str
+
+
+class SwitchRegisterDef(NamedTuple):
+    """Definition of a writable boolean/bitmask Modbus holding register."""
+
+    name: str
+    address: int
+    icon: str
+    on_value: int = 1
+    off_value: int = 0
+    bit_mask: int | None = None
+
+
+class SelectRegisterDef(NamedTuple):
+    """Definition of a writable enum Modbus holding register."""
+
+    name: str
+    address: int
+    options: dict[int, str]  # raw integer -> Home Assistant option label
+    icon: str
+
+
 @dataclass
 class InverterDef:
     """Complete definition of an inverter model.
@@ -54,13 +89,22 @@ class InverterDef:
     temp_registers: set[int]  # addresses using Deye temperature offset: (raw - 1000) * scale
     read_blocks: list[tuple[int, int]] = field(default_factory=list)
     computed_registers: list[ComputedRegisterDef] = field(default_factory=list)
+    number_registers: list[NumberRegisterDef] = field(default_factory=list)
+    switch_registers: list[SwitchRegisterDef] = field(default_factory=list)
+    select_registers: list[SelectRegisterDef] = field(default_factory=list)
 
     # populated by __post_init__
     addr_map: dict[int, tuple[int, int]] = field(init=False, default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.read_blocks:
-            self.read_blocks = _auto_blocks(self.registers)
+            all_regs = [
+                *self.registers,
+                *self.number_registers,
+                *self.switch_registers,
+                *self.select_registers,
+            ]
+            self.read_blocks = _auto_blocks(all_regs)
         self.addr_map = {
             start + offset: (block_idx, offset)
             for block_idx, (start, count) in enumerate(self.read_blocks)
@@ -68,7 +112,7 @@ class InverterDef:
         }
 
 
-def _auto_blocks(registers: list[RegisterDef], max_gap: int = 5) -> list[tuple[int, int]]:
+def _auto_blocks(registers: list, max_gap: int = 5) -> list[tuple[int, int]]:
     """Group register addresses into contiguous read blocks.
 
     Addresses within max_gap of each other are merged into a single block.

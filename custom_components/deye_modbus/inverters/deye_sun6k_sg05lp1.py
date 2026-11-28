@@ -1,6 +1,13 @@
 from __future__ import annotations
 
-from ..inverter_def import ComputedRegisterDef, InverterDef, RegisterDef
+from ..inverter_def import (
+    ComputedRegisterDef,
+    InverterDef,
+    NumberRegisterDef,
+    RegisterDef,
+    SelectRegisterDef,
+    SwitchRegisterDef,
+)
 
 INVERTER = InverterDef(
     key="deye_sun6k_sg05lp1",
@@ -97,6 +104,52 @@ INVERTER = InverterDef(
             sources=["PV1 Power", "PV2 Power"],
         ),
     ],
+    number_registers=[
+        NumberRegisterDef("Max Charge Current", 210, "A", 1, "uint16", 0, 135, 1, "current", "mdi:battery-plus"),
+        NumberRegisterDef("Max Discharge Current", 211, "A", 1, "uint16", 0, 135, 1, "current", "mdi:battery-minus"),
+        NumberRegisterDef("Battery Shutdown SOC", 217, "%", 1, "uint16", 5, 50, 1, "battery", "mdi:battery-off"),
+        NumberRegisterDef("Battery Restart SOC", 218, "%", 1, "uint16", 10, 80, 1, "battery", "mdi:battery-sync"),
+        NumberRegisterDef("Battery Low SOC", 219, "%", 1, "uint16", 5, 50, 1, "battery", "mdi:battery-alert"),
+        NumberRegisterDef("Grid Charge Current", 230, "A", 1, "uint16", 0, 135, 1, "current", "mdi:transmission-tower-import"),
+        NumberRegisterDef("Max Sell Power", 247, "W", 1, "uint16", 0, 6600, 50, "power", "mdi:transmission-tower-export"),
+        NumberRegisterDef("TOU Program 1 Power", 256, "W", 1, "uint16", 0, 6000, 50, "power", "mdi:flash"),
+        NumberRegisterDef("TOU Program 2 Power", 257, "W", 1, "uint16", 0, 6000, 50, "power", "mdi:flash"),
+        NumberRegisterDef("TOU Program 3 Power", 258, "W", 1, "uint16", 0, 6000, 50, "power", "mdi:flash"),
+        NumberRegisterDef("TOU Program 4 Power", 259, "W", 1, "uint16", 0, 6000, 50, "power", "mdi:flash"),
+        NumberRegisterDef("TOU Program 5 Power", 260, "W", 1, "uint16", 0, 6000, 50, "power", "mdi:flash"),
+        NumberRegisterDef("TOU Program 6 Power", 261, "W", 1, "uint16", 0, 6000, 50, "power", "mdi:flash"),
+        NumberRegisterDef("TOU Program 1 Target SOC", 268, "%", 1, "uint16", 10, 100, 1, "battery", "mdi:battery-charging-high"),
+        NumberRegisterDef("TOU Program 2 Target SOC", 269, "%", 1, "uint16", 10, 100, 1, "battery", "mdi:battery-charging-high"),
+        NumberRegisterDef("TOU Program 3 Target SOC", 270, "%", 1, "uint16", 10, 100, 1, "battery", "mdi:battery-charging-high"),
+        NumberRegisterDef("TOU Program 4 Target SOC", 271, "%", 1, "uint16", 10, 100, 1, "battery", "mdi:battery-charging-high"),
+        NumberRegisterDef("TOU Program 5 Target SOC", 272, "%", 1, "uint16", 10, 100, 1, "battery", "mdi:battery-charging-high"),
+        NumberRegisterDef("TOU Program 6 Target SOC", 273, "%", 1, "uint16", 10, 100, 1, "battery", "mdi:battery-charging-high"),
+    ],
+    switch_registers=[
+        SwitchRegisterDef("Grid Charge", 232, "mdi:transmission-tower-import"),
+        SwitchRegisterDef("Solar Sell", 245, "mdi:solar-power"),
+        SwitchRegisterDef("Time of Use", 248, "mdi:clock-outline", bit_mask=1),
+        SwitchRegisterDef("TOU Program 1 Grid Charge", 274, "mdi:transmission-tower-import", bit_mask=1),
+        SwitchRegisterDef("TOU Program 2 Grid Charge", 275, "mdi:transmission-tower-import", bit_mask=1),
+        SwitchRegisterDef("TOU Program 3 Grid Charge", 276, "mdi:transmission-tower-import", bit_mask=1),
+        SwitchRegisterDef("TOU Program 4 Grid Charge", 277, "mdi:transmission-tower-import", bit_mask=1),
+        SwitchRegisterDef("TOU Program 5 Grid Charge", 278, "mdi:transmission-tower-import", bit_mask=1),
+        SwitchRegisterDef("TOU Program 6 Grid Charge", 279, "mdi:transmission-tower-import", bit_mask=1),
+    ],
+    select_registers=[
+        SelectRegisterDef(
+            "Energy Pattern",
+            243,
+            {0: "Battery First", 1: "Load First"},
+            "mdi:lightning-bolt-circle",
+        ),
+        SelectRegisterDef(
+            "Work Mode",
+            244,
+            {0: "Selling First", 1: "Zero Export to Load", 2: "Zero Export to CT"},
+            "mdi:cog",
+        ),
+    ],
     # Блоки читання для діапазону 0-299
     read_blocks=[
         (70, 2),  # Заряд та Розряд АКБ за сьогодні (70, 71)
@@ -111,5 +164,11 @@ INVERTER = InverterDef(
         (183, 2),
         (186, 2),
         (190, 2),
+        (210, 2),  # Max Charge / Discharge Current (210, 211)
+        (217, 3),  # Battery Shutdown / Restart / Low SOC (217-219)
+        (230, 3),  # Grid Charge Current (230) та Grid Charge (232)
+        (243, 6),  # Energy Pattern, Work Mode, Solar Sell, Max Sell Power, TOU (243-248)
+        (256, 6),  # TOU Program 1-6 Power (256-261)
+        (268, 12),  # TOU Program 1-6 Target SOC та Grid Charge (268-279)
     ],
 )
