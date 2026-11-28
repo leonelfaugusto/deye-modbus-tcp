@@ -46,7 +46,6 @@ class DeyeModbusSwitch(CoordinatorEntity[DeyeModbusCoordinator], SwitchEntity):
         reg: SwitchRegisterDef,
     ) -> None:
         super().__init__(coordinator)
-        inv = coordinator.inverter
 
         self._reg = reg
         self._attr_name = f"Deye {reg.name}"

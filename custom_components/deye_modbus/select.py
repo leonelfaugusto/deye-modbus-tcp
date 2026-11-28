@@ -46,7 +46,6 @@ class DeyeModbusSelect(CoordinatorEntity[DeyeModbusCoordinator], SelectEntity):
         reg: SelectRegisterDef,
     ) -> None:
         super().__init__(coordinator)
-        inv = coordinator.inverter
 
         self._reg = reg
         self._reverse_options = {label: raw for raw, label in reg.options.items()}
