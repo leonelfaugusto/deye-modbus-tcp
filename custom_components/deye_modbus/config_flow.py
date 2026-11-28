@@ -106,9 +106,7 @@ class DeyeModbusOptionsFlow(config_entries.OptionsFlow):
             if error:
                 errors["base"] = error
             else:
-                # Schedule reload so the coordinator is recreated with the new settings.
-                # Runs on the next event loop iteration, after entry.options is updated.
-                self.hass.async_create_task(self.hass.config_entries.async_reload(self._entry.entry_id))
+                # Reload is triggered by the update listener in __init__.py after entry.options is saved.
                 return self.async_create_entry(title="", data=user_input)
 
         return self.async_show_form(
