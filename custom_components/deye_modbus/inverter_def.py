@@ -17,6 +17,7 @@ class RegisterDef(NamedTuple):
     device_class: str | None
     state_class: str | None
     icon: str
+    device_group: str | None = None
 
 
 class ComputedRegisterDef(NamedTuple):
@@ -34,6 +35,7 @@ class ComputedRegisterDef(NamedTuple):
     state_class: str | None
     icon: str
     sources: list[str]  # names of RegisterDef entries to sum
+    device_group: str | None = None
 
 
 class NumberRegisterDef(NamedTuple):

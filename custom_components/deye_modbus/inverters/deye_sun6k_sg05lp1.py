@@ -15,16 +15,67 @@ INVERTER = InverterDef(
     name="Deye SUN-6K-SG05LP1 (Single Phase)",
     manufacturer="Deye",
     model="SUN-6K-SG05LP1",
-    temp_registers={90},  # Температура DC
+    temp_registers={90, 182},  # Температура DC (90) та АКБ (182)
     registers=[
         # Справжні LP1-регістри для однофазників Deye:
         RegisterDef(
             "Inverter Temperature", 90, "°C", 0.1, "int16", "temperature", "measurement", "mdi:thermometer"
         ),
-        RegisterDef("Battery Voltage", 183, "V", 0.01, "uint16", "voltage", "measurement", "mdi:flash"),
-        RegisterDef("Battery SOC", 184, "%", 1, "uint16", "battery", "measurement", "mdi:battery"),
-        RegisterDef("Battery Power", 190, "W", 1, "int16", "power", "measurement", "mdi:battery-charging"),
-        RegisterDef("Battery Current", 191, "A", 0.01, "int16", "current", "measurement", "mdi:current-dc"),
+        RegisterDef(
+            "Battery Temperature",
+            182,
+            "°C",
+            0.1,
+            "int16",
+            "temperature",
+            "measurement",
+            "mdi:thermometer",
+            device_group="battery",
+        ),
+        RegisterDef(
+            "Battery Voltage",
+            183,
+            "V",
+            0.01,
+            "uint16",
+            "voltage",
+            "measurement",
+            "mdi:flash",
+            device_group="battery",
+        ),
+        RegisterDef(
+            "Battery SOC",
+            184,
+            "%",
+            1,
+            "uint16",
+            "battery",
+            "measurement",
+            "mdi:battery",
+            device_group="battery",
+        ),
+        RegisterDef(
+            "Battery Power",
+            190,
+            "W",
+            1,
+            "int16",
+            "power",
+            "measurement",
+            "mdi:battery-charging",
+            device_group="battery",
+        ),
+        RegisterDef(
+            "Battery Current",
+            191,
+            "A",
+            0.01,
+            "int16",
+            "current",
+            "measurement",
+            "mdi:current-dc",
+            device_group="battery",
+        ),
         RegisterDef("Grid Voltage L1", 150, "V", 0.1, "uint16", "voltage", "measurement", "mdi:flash"),
         RegisterDef("Grid Frequency", 79, "Hz", 0.01, "uint16", "frequency", "measurement", "mdi:sine-wave"),
         RegisterDef("Grid Power", 169, "W", 1, "int16", "power", "measurement", "mdi:transmission-tower"),
@@ -73,6 +124,7 @@ INVERTER = InverterDef(
             "energy",
             "total_increasing",
             "mdi:battery-arrow-up",
+            device_group="battery",
         ),
         RegisterDef(
             "Daily Battery Discharge",
@@ -83,6 +135,7 @@ INVERTER = InverterDef(
             "energy",
             "total_increasing",
             "mdi:battery-arrow-down",
+            device_group="battery",
         ),
         RegisterDef(
             "Daily Load Energy",
@@ -480,7 +533,7 @@ INVERTER = InverterDef(
         (150, 1),  # Grid Voltage L1 (150)
         (169, 4),
         (178, 1),
-        (183, 2),
+        (182, 3),  # Battery Temp (182), Voltage (183), SOC (184)
         (186, 2),
         (190, 2),
         (201, 5),  # Battery Equalization / Absorption / Float / Empty Voltage (201-205)

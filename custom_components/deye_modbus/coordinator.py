@@ -32,6 +32,10 @@ _LOGGER = logging.getLogger(__name__)
 # forward the RTU response before the next TCP request arrives.
 _BLOCK_DELAY = 0.3
 
+_DEVICE_GROUP_LABELS = {
+    "battery": "Battery",
+}
+
 
 class DeyeModbusCoordinator(DataUpdateCoordinator):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -63,12 +67,27 @@ class DeyeModbusCoordinator(DataUpdateCoordinator):
     def advanced_enabled(self) -> bool:
         return self._advanced
 
-    def get_device_info(self, entry_id: str, advanced: bool = False) -> DeviceInfo:
+    def get_device_info(
+        self,
+        entry_id: str,
+        advanced: bool = False,
+        device_group: str | None = None,
+    ) -> DeviceInfo:
         inv = self._inverter
         if advanced:
             return DeviceInfo(
                 identifiers={(DOMAIN, f"{entry_id}_advanced")},
                 name=f"{inv.manufacturer} Inverter (Advanced)",
+                manufacturer=inv.manufacturer,
+                model=inv.model,
+                via_device=(DOMAIN, entry_id),
+                configuration_url=f"http://{self._host}",
+            )
+        if device_group:
+            label = _DEVICE_GROUP_LABELS.get(device_group, device_group.replace("_", " ").title())
+            return DeviceInfo(
+                identifiers={(DOMAIN, f"{entry_id}_{device_group}")},
+                name=f"{inv.manufacturer} {label}",
                 manufacturer=inv.manufacturer,
                 model=inv.model,
                 via_device=(DOMAIN, entry_id),
