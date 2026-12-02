@@ -9,7 +9,11 @@
           "host": "Host (IP address)",
           "port": "TCP Port",
           "slave": "Modbus Slave ID",
-          "scan_interval": "Polling interval (seconds)"
+          "scan_interval": "Polling interval (seconds)",
+          "advanced": "Show advanced settings"
+        },
+        "data_description": {
+          "advanced": "Expose critical engineering controls (battery voltages, SOC limits, charge/discharge currents, work modes) under a separate sub-device."
         }
       }
     },
@@ -30,7 +34,11 @@
           "host": "Host (IP address)",
           "port": "TCP Port",
           "slave": "Modbus Slave ID",
-          "scan_interval": "Polling interval (seconds)"
+          "scan_interval": "Polling interval (seconds)",
+          "advanced": "Show advanced settings"
+        },
+        "data_description": {
+          "advanced": "Expose critical engineering controls (battery voltages, SOC limits, charge/discharge currents, work modes) under a separate sub-device."
         }
       }
     },

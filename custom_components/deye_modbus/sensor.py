@@ -7,7 +7,6 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -52,7 +51,6 @@ class DeyeModbusSensor(CoordinatorEntity, SensorEntity):
         reg: RegisterDef | ComputedRegisterDef,
     ) -> None:
         super().__init__(coordinator)
-        inv = coordinator.inverter
 
         self._reg_name = reg.name
         self._attr_name = f"Deye {reg.name}"
@@ -61,12 +59,9 @@ class DeyeModbusSensor(CoordinatorEntity, SensorEntity):
         self._attr_icon = reg.icon
         self._attr_device_class = _DEVICE_CLASS_MAP.get(reg.device_class) if reg.device_class else None
         self._attr_state_class = _STATE_CLASS_MAP.get(reg.state_class) if reg.state_class else None
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=f"{inv.manufacturer} Inverter",
-            manufacturer=inv.manufacturer,
-            model=inv.model,
-            configuration_url=f"http://{coordinator.host}",
+        self._attr_device_info = coordinator.get_device_info(
+            entry.entry_id,
+            device_group=reg.device_group,
         )
 
     @property

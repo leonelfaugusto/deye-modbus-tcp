@@ -12,11 +12,13 @@ from homeassistant.helpers.selector import (
 import voluptuous as vol
 
 from .const import (
+    CONF_ADVANCED,
     CONF_HOST,
     CONF_INVERTER,
     CONF_PORT,
     CONF_SCAN_INTERVAL,
     CONF_SLAVE,
+    DEFAULT_ADVANCED,
     DEFAULT_HOST,
     DEFAULT_INVERTER,
     DEFAULT_PORT,
@@ -41,6 +43,7 @@ STEP_SCHEMA = vol.Schema(
         vol.Required(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): vol.All(
             int, vol.Range(min=5, max=300)
         ),
+        vol.Optional(CONF_ADVANCED, default=DEFAULT_ADVANCED): bool,
     }
 )
 
@@ -103,9 +106,7 @@ class DeyeModbusOptionsFlow(config_entries.OptionsFlow):
             if error:
                 errors["base"] = error
             else:
-                # Schedule reload so the coordinator is recreated with the new settings.
-                # Runs on the next event loop iteration, after entry.options is updated.
-                self.hass.async_create_task(self.hass.config_entries.async_reload(self._entry.entry_id))
+                # Reload is triggered by the update listener in __init__.py after entry.options is saved.
                 return self.async_create_entry(title="", data=user_input)
 
         return self.async_show_form(
